@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time Killer - Beat Boredom!</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    #canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    header h1 {
+      font-size: 3rem;
+      background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradient 3s ease infinite;
+      background-size: 300% 300%;
+    }
+
+    @keyframes gradient {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    header p {
+      color: #a0a0a0;
+      margin-top: 10px;
+      font-size: 1.2rem;
+    }
+
+    .boredom-meter {
+      text-align: center;
+      margin: 20px 0;
+      padding: 20px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 15px;
+    }
+
+    .boredom-meter h3 {
+      margin-bottom: 10px;
+    }
+
+    #timeWasted {
+      font-size: 2rem;
+      color: #48dbfb;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      padding: 20px 0;
+    }
+
+    .game-card {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 25px;
+      transition: transform 0.3s, box-shadow 0.3s;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .game-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+
+    .game-card h2 {
+      margin-bottom: 15px;
+      color: #feca57;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      padding: 12px 24px;
+      color: white;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin: 5px;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    /* Click Counter */
+    #clickCount {
+      font-size: 4rem;
+      text-align: center;
+      color: #ff6b6b;
+      text-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+    }
+
+    /* Quote Generator */
+    #quote {
+      font-style: italic;
+      font-size: 1.1rem;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #e0e0e0;
+    }
+
+    /* Color Box */
+    #colorBox {
+      width: 100%;
+      height: 150px;
+      border-radius: 15px;
+      transition: background 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+      margin-bottom: 15px;
+    }
+
+    /* Bubble Pop */
+    #bubbleArea {
+      width: 100%;
+      height: 200px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(72, 219, 251, 0.6));
+      cursor: pointer;
+      animation: float 3s ease-in-out infinite;
+      transition: transform 0.1s;
+    }
+
+    .bubble:hover {
+      transform: scale(1.1);
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+
+    /* Reaction Game */
+    #reactionBox {
+      width: 100%;
+      height: 150px;
+      background: #e74c3c;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    #reactionResult {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 1.5rem;
+    }
+
+    /* Drawing Canvas */
+    #drawCanvas {
+      width: 100%;
+      height: 200px;
+      background: #fff;
+      border-radius: 15px;
+      cursor: crosshair;
+    }
+
+    /* Dice */
+    #diceResult {
+      font-size: 5rem;
+      text-align: center;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Coin Flip */
+    #coinResult {
+      font-size: 4rem;
+      text-align: center;
+      min-height: 80px;
+    }
+
+    .coin-heads { color: #feca57; }
+    .coin-tails { color: #48dbfb; }
+
+    /* Number Guess */
+    #guessInput {
+      width: 80px;
+      padding: 10px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 10px;
+      text-align: center;
+      margin-right: 10px;
+    }
+
+    #guessHint {
+      margin-top: 15px;
+      font-size: 1.1rem;
+      min-height: 30px;
+    }
+
+    /* Typing Test */
+    #typingText {
+      background: rgba(0,0,0,0.3);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+    }
+
+    #typingInput {
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+    }
+
+    #typingStats {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    /* Zen Mode */
+    #breatheCircle {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #48dbfb, #667eea);
+      margin: 20px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      animation: breathe 8s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+    }
+
+    /* Achievements */
+    .achievement {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #feca57, #ff6b6b);
+      padding: 15px 25px;
+      border-radius: 10px;
+      color: #1a1a2e;
+      font-weight: bold;
+      transform: translateX(150%);
+      transition: transform 0.5s;
+      z-index: 1001;
+    }
+
+    .achievement.show {
+      transform: translateX(0);
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="container">
+    <header>
+      <h1>Time Killer</h1>
+      <p>Move your mouse around for cool effects!</p>
+    </header>
+
+    <div class="boredom-meter">
+      <h3>Time Successfully Wasted</h3>
+      <div id="timeWasted">00:00:00</div>
+    </div>
+
+    <div class="games-grid">
+      <!-- Click Counter -->
+      <div class="game-card">
+        <h2>Click Counter</h2>
+        <div id="clickCount">0</div>
+        <button onclick="incrementClick()">Click Me!</button>
+        <button onclick="resetClick()">Reset</button>
+      </div>
+
+      <!-- Random Quote -->
+      <div class="game-card">
+        <h2>Random Wisdom</h2>
+        <div id="quote">Click for enlightenment...</div>
+        <button onclick="getQuote()">Get Quote</button>
+      </div>
+
+      <!-- Color Changer -->
+      <div class="game-card">
+        <h2>Random Color</h2>
+        <div id="colorBox" onclick="changeColor()" style="background: #667eea">Click me!</div>
+        <p id="colorCode">#667eea</p>
+      </div>
+
+      <!-- Bubble Pop -->
+      <div class="game-card">
+        <h2>Bubble Pop</h2>
+        <p>Popped: <span id="bubbleCount">0</span></p>
+        <div id="bubbleArea"></div>
+      </div>
+
+      <!-- Reaction Game -->
+      <div class="game-card">
+        <h2>Reaction Test</h2>
+        <div id="reactionBox" onclick="handleReaction()">Click to Start</div>
+        <div id="reactionResult"></div>
+      </div>
+
+      <!-- Drawing Canvas -->
+      <div class="game-card">
+        <h2>Doodle Pad</h2>
+        <canvas id="drawCanvas"></canvas>
+        <button onclick="clearCanvas()">Clear</button>
+        <button onclick="changeDrawColor()">Change Color</button>
+      </div>
+
+      <!-- Dice Roller -->
+      <div class="game-card">
+        <h2>Dice Roller</h2>
+        <div id="diceResult">🎲</div>
+        <button onclick="rollDice()">Roll!</button>
+      </div>
+
+      <!-- Coin Flip -->
+      <div class="game-card">
+        <h2>Coin Flip</h2>
+        <div id="coinResult">🪙</div>
+        <button onclick="flipCoin()">Flip!</button>
+      </div>
+
+      <!-- Number Guess -->
+      <div class="game-card">
+        <h2>Guess the Number (1-100)</h2>
+        <input type="number" id="guessInput" min="1" max="100" placeholder="?">
+        <button onclick="checkGuess()">Guess</button>
+        <button onclick="newGame()">New Game</button>
+        <div id="guessHint"></div>
+      </div>
+
+      <!-- Typing Test -->
+      <div class="game-card">
+        <h2>Speed Typing</h2>
+        <div id="typingText">Click start to begin typing challenge...</div>
+        <input type="text" id="typingInput" placeholder="Type here..." disabled>
+        <div id="typingStats">
+          <span>WPM: <span id="wpm">0</span></span>
+          <span>Accuracy: <span id="accuracy">100</span>%</span>
+        </div>
+        <button onclick="startTyping()">Start</button>
+      </div>
+
+      <!-- Zen Mode -->
+      <div class="game-card">
+        <h2>Zen Mode</h2>
+        <div id="breatheCircle">Breathe</div>
+        <p style="text-align: center; color: #a0a0a0;">Follow the circle rhythm</p>
+      </div>
+
+      <!-- Useless Button -->
+      <div class="game-card">
+        <h2>The Useless Button</h2>
+        <p id="uselessText">This button does absolutely nothing useful.</p>
+        <button onclick="uselessClick()" id="uselessBtn">Don't Click</button>
+      </div>
+    </div>
+
+    <footer>
+      <p>Congratulations! You're successfully avoiding productivity.</p>
+    </footer>
+  </div>
+
+  <div class="achievement" id="achievement"></div>
+
+  <script>
+    // ===== Canvas Cursor Effect =====
+    (function() {
+      var ctx, f, e = 0, pos = {}, lines = [];
+      var E = {
+        friction: 0.5,
+        trails: 20,
+        size: 50,
+        dampening: 0.25,
+        tension: 0.98,
+      };
+
+      function Oscillator(config) {
+        this.phase = config.phase || 0;
+        this.offset = config.offset || 0;
+        this.frequency = config.frequency || 0.001;
+        this.amplitude = config.amplitude || 1;
+      }
+      Oscillator.prototype.update = function() {
+        this.phase += this.frequency;
+        return this.offset + Math.sin(this.phase) * this.amplitude;
+      };
+
+      function Node() {
+        this.x = 0;
+        this.y = 0;
+        this.vx = 0;
+        this.vy = 0;
+      }
+
+      function Line(config) {
+        this.spring = config.spring + 0.1 * Math.random() - 0.02;
+        this.friction = E.friction + 0.01 * Math.random() - 0.002;
+        this.nodes = [];
+        for (var i = 0; i < E.size; i++) {
+          var node = new Node();
+          node.x = pos.x;
+          node.y = pos.y;
+          this.nodes.push(node);
+        }
+      }
+      Line.prototype.update = function() {
+        var spring = this.spring;
+        var node = this.nodes[0];
+        node.vx += (pos.x - node.x) * spring;
+        node.vy += (pos.y - node.y) * spring;
+        for (var i = 0; i < this.nodes.length; i++) {
+          node = this.nodes[i];
+          if (i > 0) {
+            var prev = this.nodes[i - 1];
+            node.vx += (prev.x - node.x) * spring;
+            node.vy += (prev.y - node.y) * spring;
+            node.vx += prev.vx * E.dampening;
+            node.vy += prev.vy * E.dampening;
+          }
+          node.vx *= this.friction;
+          node.vy *= this.friction;
+          node.x += node.vx;
+          node.y += node.vy;
+          spring *= E.tension;
+        }
+      };
+      Line.prototype.draw = function() {
+        var x = this.nodes[0].x;
+        var y = this.nodes[0].y;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (var i = 1; i < this.nodes.length - 2; i++) {
+          var curr = this.nodes[i];
+          var next = this.nodes[i + 1];
+          x = 0.5 * (curr.x + next.x);
+          y = 0.5 * (curr.y + next.y);
+          ctx.quadraticCurveTo(curr.x, curr.y, x, y);
+        }
+        var curr = this.nodes[i];
+        var next = this.nodes[i + 1];
+        ctx.quadraticCurveTo(curr.x, curr.y, next.x, next.y);
+        ctx.stroke();
+        ctx.closePath();
+      };
+
+      function onMousemove(e) {
+        function initLines() {
+          lines = [];
+          for (var i = 0; i < E.trails; i++) {
+            lines.push(new Line({ spring: 0.4 + (i / E.trails) * 0.025 }));
+          }
+        }
+        function updatePos(e) {
+          if (e.touches) {
+            pos.x = e.touches[0].pageX;
+            pos.y = e.touches[0].pageY;
+          } else {
+            pos.x = e.clientX;
+            pos.y = e.clientY;
+          }
+          e.preventDefault();
+        }
+        document.removeEventListener('mousemove', onMousemove);
+        document.removeEventListener('touchstart', onMousemove);
+        document.addEventListener('mousemove', updatePos);
+        document.addEventListener('touchmove', updatePos);
+        document.addEventListener('touchstart', function(e) {
+          if (e.touches.length === 1) {
+            pos.x = e.touches[0].pageX;
+            pos.y = e.touches[0].pageY;
+          }
+        });
+        updatePos(e);
+        initLines();
+        render();
+      }
+
+      function render() {
+        if (ctx.running) {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = 'hsla(' + Math.round(f.update()) + ',50%,50%,0.2)';
+          ctx.lineWidth = 1;
+          for (var i = 0; i < E.trails; i++) {
+            lines[i].update();
+            lines[i].draw();
+          }
+          window.requestAnimationFrame(render);
+        }
+      }
+
+      function resizeCanvas() {
+        ctx.canvas.width = window.innerWidth;
+        ctx.canvas.height = window.innerHeight;
+      }
+
+      function init() {
+        ctx = document.getElementById('canvas').getContext('2d');
+        ctx.running = true;
+        f = new Oscillator({
+          phase: Math.random() * 2 * Math.PI,
+          amplitude: 85,
+          frequency: 0.0015,
+          offset: 285,
+        });
+        document.addEventListener('mousemove', onMousemove);
+        document.addEventListener('touchstart', onMousemove);
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+      }
+
+      init();
+    })();
+
+    // ===== Time Wasted Counter =====
+    let startTime = Date.now();
+    function updateTimer() {
+      let elapsed = Math.floor((Date.now() - startTime) / 1000);
+      let hours = Math.floor(elapsed / 3600).toString().padStart(2, '0');
+      let minutes = Math.floor((elapsed % 3600) / 60).toString().padStart(2, '0');
+      let seconds = (elapsed % 60).toString().padStart(2, '0');
+      document.getElementById('timeWasted').textContent = `${hours}:${minutes}:${seconds}`;
+    }
+    setInterval(updateTimer, 1000);
+
+    // ===== Click Counter =====
+    let clickCount = 0;
+    function incrementClick() {
+      clickCount++;
+      document.getElementById('clickCount').textContent = clickCount;
+      if (clickCount === 100) showAchievement('100 Clicks! Keep going!');
+      if (clickCount === 1000) showAchievement('1000 Clicks! You legend!');
+    }
+    function resetClick() {
+      clickCount = 0;
+      document.getElementById('clickCount').textContent = 0;
+    }
+
+    // ===== Random Quotes =====
+    const quotes = [
+      "Time you enjoy wasting is not wasted time. - Marthe Troly-Curtin",
+      "Procrastination is the art of keeping up with yesterday. - Don Marquis",
+      "I have nothing to do today but smile. - Simon and Garfunkel",
+      "The best way to kill time is to work it to death. - Unknown",
+      "Life is what happens when you're busy making other plans. - John Lennon",
+      "Nothing is a waste of time if you use the experience wisely. - Rodin",
+      "Sometimes the most productive thing you can do is relax. - Mark Black",
+      "I like work: it fascinates me. I can sit and look at it for hours. - Jerome K. Jerome",
+      "The only way to do great work is to love what you do. - Steve Jobs",
+      "Be yourself; everyone else is already taken. - Oscar Wilde"
+    ];
+    function getQuote() {
+      const quote = quotes[Math.floor(Math.random() * quotes.length)];
+      document.getElementById('quote').textContent = quote;
+    }
+
+    // ===== Color Changer =====
+    function changeColor() {
+      const color = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+      document.getElementById('colorBox').style.background = color;
+      document.getElementById('colorCode').textContent = color;
+    }
+
+    // ===== Bubble Pop =====
+    let bubbleCount = 0;
+    function createBubble() {
+      const area = document.getElementById('bubbleArea');
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const size = 30 + Math.random() * 40;
+      bubble.style.width = size + 'px';
+      bubble.style.height = size + 'px';
+      bubble.style.left = Math.random() * (area.offsetWidth - size) + 'px';
+      bubble.style.top = Math.random() * (area.offsetHeight - size) + 'px';
+      bubble.onclick = function() {
+        bubbleCount++;
+        document.getElementById('bubbleCount').textContent = bubbleCount;
+        this.style.animation = 'pop 0.2s ease-out forwards';
+        setTimeout(() => this.remove(), 200);
+        if (bubbleCount === 50) showAchievement('50 Bubbles Popped!');
+      };
+      area.appendChild(bubble);
+    }
+    setInterval(createBubble, 1500);
+    for (let i = 0; i < 5; i++) createBubble();
+
+    // ===== Reaction Game =====
+    let reactionState = 'waiting';
+    let reactionStart;
+    function handleReaction() {
+      const box = document.getElementById('reactionBox');
+      const result = document.getElementById('reactionResult');
+
+      if (reactionState === 'waiting') {
+        reactionState = 'ready';
+        box.style.background = '#e74c3c';
+        box.textContent = 'Wait for green...';
+        result.textContent = '';
+        setTimeout(() => {
+          if (reactionState === 'ready') {
+            reactionState = 'go';
+            box.style.background = '#27ae60';
+            box.textContent = 'CLICK NOW!';
+            reactionStart = Date.now();
+          }
+        }, 1000 + Math.random() * 3000);
+      } else if (reactionState === 'ready') {
+        reactionState = 'waiting';
+        box.style.background = '#e74c3c';
+        box.textContent = 'Too early! Click to try again';
+        result.textContent = '';
+      } else if (reactionState === 'go') {
+        const time = Date.now() - reactionStart;
+        reactionState = 'waiting';
+        box.style.background = '#e74c3c';
+        box.textContent = 'Click to Start';
+        result.textContent = time + 'ms';
+        if (time < 250) showAchievement('Lightning reflexes! ' + time + 'ms');
+      }
+    }
+
+    // ===== Drawing Canvas =====
+    const drawCanvas = document.getElementById('drawCanvas');
+    const drawCtx = drawCanvas.getContext('2d');
+    let drawing = false;
+    let drawColor = '#ff6b6b';
+
+    function initDrawCanvas() {
+      drawCanvas.width = drawCanvas.offsetWidth;
+      drawCanvas.height = 200;
+      drawCtx.fillStyle = '#fff';
+      drawCtx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+    initDrawCanvas();
+
+    drawCanvas.addEventListener('mousedown', (e) => {
+      drawing = true;
+      draw(e);
+    });
+    drawCanvas.addEventListener('mousemove', draw);
+    drawCanvas.addEventListener('mouseup', () => drawing = false);
+    drawCanvas.addEventListener('mouseleave', () => drawing = false);
+
+    function draw(e) {
+      if (!drawing) return;
+      const rect = drawCanvas.getBoundingClientRect();
+      drawCtx.fillStyle = drawColor;
+      drawCtx.beginPath();
+      drawCtx.arc(e.clientX - rect.left, e.clientY - rect.top, 5, 0, Math.PI * 2);
+      drawCtx.fill();
+    }
+
+    function clearCanvas() {
+      drawCtx.fillStyle = '#fff';
+      drawCtx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+
+    function changeDrawColor() {
+      const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#1dd1a1', '#5f27cd'];
+      drawColor = colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    // ===== Dice Roller =====
+    const diceEmoji = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    function rollDice() {
+      const result = document.getElementById('diceResult');
+      let rolls = 0;
+      const interval = setInterval(() => {
+        result.textContent = diceEmoji[Math.floor(Math.random() * 6) + 1];
+        rolls++;
+        if (rolls > 10) {
+          clearInterval(interval);
+          const final = Math.floor(Math.random() * 6) + 1;
+          result.textContent = diceEmoji[final];
+        }
+      }, 100);
+    }
+
+    // ===== Coin Flip =====
+    function flipCoin() {
+      const result = document.getElementById('coinResult');
+      let flips = 0;
+      const interval = setInterval(() => {
+        result.textContent = Math.random() > 0.5 ? '🪙' : '💿';
+        flips++;
+        if (flips > 10) {
+          clearInterval(interval);
+          const isHeads = Math.random() > 0.5;
+          result.textContent = isHeads ? 'HEADS' : 'TAILS';
+          result.className = isHeads ? 'coin-heads' : 'coin-tails';
+        }
+      }, 100);
+    }
+
+    // ===== Number Guess =====
+    let secretNumber = Math.floor(Math.random() * 100) + 1;
+    let guessAttempts = 0;
+
+    function checkGuess() {
+      const input = document.getElementById('guessInput');
+      const hint = document.getElementById('guessHint');
+      const guess = parseInt(input.value);
+
+      if (isNaN(guess) || guess < 1 || guess > 100) {
+        hint.textContent = 'Enter a number between 1-100!';
+        return;
+      }
+
+      guessAttempts++;
+
+      if (guess === secretNumber) {
+        hint.textContent = `Correct! You got it in ${guessAttempts} tries!`;
+        hint.style.color = '#27ae60';
+        showAchievement('Number Master!');
+      } else if (guess < secretNumber) {
+        hint.textContent = 'Higher! ⬆️';
+        hint.style.color = '#48dbfb';
+      } else {
+        hint.textContent = 'Lower! ⬇️';
+        hint.style.color = '#ff6b6b';
+      }
+      input.value = '';
+    }
+
+    function newGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      guessAttempts = 0;
+      document.getElementById('guessHint').textContent = 'New game started!';
+      document.getElementById('guessHint').style.color = '#fff';
+    }
+
+    // ===== Typing Test =====
+    const typingTexts = [
+      "The quick brown fox jumps over the lazy dog.",
+      "Pack my box with five dozen liquor jugs.",
+      "How vexingly quick daft zebras jump!",
+      "The five boxing wizards jump quickly.",
+      "Sphinx of black quartz, judge my vow."
+    ];
+    let typingStartTime;
+    let currentText;
+
+    function startTyping() {
+      currentText = typingTexts[Math.floor(Math.random() * typingTexts.length)];
+      document.getElementById('typingText').textContent = currentText;
+      const input = document.getElementById('typingInput');
+      input.value = '';
+      input.disabled = false;
+      input.focus();
+      typingStartTime = Date.now();
+    }
+
+    document.getElementById('typingInput').addEventListener('input', function() {
+      const typed = this.value;
+      const elapsed = (Date.now() - typingStartTime) / 1000 / 60;
+      const wordCount = typed.split(' ').filter(w => w).length;
+      const wpm = Math.round(wordCount / elapsed) || 0;
+      document.getElementById('wpm').textContent = wpm;
+
+      let correct = 0;
+      for (let i = 0; i < typed.length; i++) {
+        if (typed[i] === currentText[i]) correct++;
+      }
+      const accuracy = typed.length ? Math.round((correct / typed.length) * 100) : 100;
+      document.getElementById('accuracy').textContent = accuracy;
+
+      if (typed === currentText) {
+        this.disabled = true;
+        showAchievement('Typing complete! ' + wpm + ' WPM');
+      }
+    });
+
+    // ===== Useless Button =====
+    let uselessClicks = 0;
+    const uselessMessages = [
+      "I told you it's useless.",
+      "Why do you keep clicking?",
+      "There's nothing here.",
+      "Stop it.",
+      "Seriously?",
+      "You must be really bored.",
+      "This is peak entertainment.",
+      "Okay, you win. Still nothing happens.",
+      "I admire your persistence.",
+      "Fine, have a virtual cookie. 🍪"
+    ];
+
+    function uselessClick() {
+      uselessClicks++;
+      const text = document.getElementById('uselessText');
+      text.textContent = uselessMessages[Math.min(uselessClicks - 1, uselessMessages.length - 1)];
+      if (uselessClicks === 10) showAchievement('Mastered the useless button!');
+    }
+
+    // ===== Achievements =====
+    function showAchievement(text) {
+      const achievement = document.getElementById('achievement');
+      achievement.textContent = '🏆 ' + text;
+      achievement.classList.add('show');
+      setTimeout(() => achievement.classList.remove('show'), 3000);
+    }
+
+    // Show welcome achievement
+    setTimeout(() => showAchievement('Welcome, Time Waster!'), 2000);
+  </script>
+</body>
+</html>
